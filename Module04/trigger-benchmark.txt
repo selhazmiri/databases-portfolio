@@ -1,0 +1,2 @@
+without trigger: median 25.9 ms [22.4-34.5]
+with alarm:      median 82.1 ms [62.3-84.2]

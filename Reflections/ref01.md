@@ -1,52 +1,29 @@
 # Reflection 1
 
-> This is the only reflection file that spells out the prompts. fill in the [short description here]
-> In the future, copy the [reflection template](TEMPLATE.md) to the respective refnn.md file
-> and write your answers there.
-> Remove this note.
-
-# Reflection template
-
-> Copy this file to `ref01.md`, `ref02.md`, … and replace each `[short description here]`
-> with your answer. Keep each section short — a few sentences is plenty.
-
 ## Take-away
 
-What do you want to remember? What would be your advice?
-
-[short description here]
+I want to remember that database choices should follow the actual workload. For a small local engineering application, SQLite and a reproducible local toolchain are often simpler and more appropriate than introducing a server. I would start with the data needs, the expected users, and the deployment environment before choosing a database.
 
 ## What was good?
 
-[short description here]
+Setting up uv, Python, SQLite, DuckDB, and Datasette gave me one repeatable workflow across the tools in this module. Loading the telemetry CSV and querying real rows helped me see the difference between a database concept and a working engineering data pipeline.
 
 ## What was difficult?
 
-Where did you struggle? What was the root cause?
-
-[short description here]
+The embedded and client/server database comparison initially felt abstract. It became difficult to choose between them until I considered memory use, deployment, security, and the expected number of users. I sometimes had to separate a technical limitation from a mistaken assumption that one approach was always better.
 
 ## Exploration and show stoppers
 
-Was there any good/fun “struggling” or exploration?
-Anything where you should reach out to peers or instructors?
-
-[short description here]
+I enjoyed testing both embedded and client/server models because the discussion connected directly to machine telemetry and prototype systems. No major issue stopped the work. The overnight timestamp example was useful exploration because it showed that a visually plausible SQL filter could exclude the intended morning data.
 
 ## Interaction with peers and instructors
 
-[short description here]
+I discussed local-first trade-offs with classmates and compared where SQLite would be enough for a prototype or lab system. The discussion helped me judge whether local simplicity was an advantage or whether future multi-user access would require a server database.
 
 ## How did you verify AI suggestions?
 
-What did you ask an AI, and how did you check the answer against a datasheet,
-a measurement, a packet capture, or a live test? Where was it wrong?
-
-[short description here]
+I asked for SQL to calculate an overnight average and checked the response against the schema and the intended 18:00–06:00 time range. I ran the query against real telemetry rows and also tested boundary times. I found that filtering with `time(ts) >= '18:00:00'` alone excluded early-morning readings, and grouping across dates could combine more history than intended.
 
 ## Help and extra work
 
-Who helped you, gave feedback, and was it valuable?
-Who did you help? Did you present, implement, make a PR, or fix something crucial for the class?
-
-[short description here]
+Classmates helped confirm the practical examples and clarify the deployment trade-offs. I contributed by loading and querying the generated telemetry data and documenting issues in SQL assumptions. The most valuable extra work was testing generated SQL with known boundary rows instead of trusting the output by appearance.

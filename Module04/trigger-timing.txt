@@ -1,0 +1,8 @@
+AFTER timing:
+The new reading is already queryable inside an AFTER INSERT trigger.
+
+BEFORE timing:
+The new reading is not queryable inside a BEFORE INSERT trigger.
+
+AFTER is the appropriate default for this alarm because it confirms that the
+reading was accepted and then records the derived alarm side effect.

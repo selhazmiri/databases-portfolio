@@ -1,4 +1,4 @@
-# Personal Portfolio for the IoT/MCU class <at university/school>
+# HSBI Databases Portfolio
 
 > When you start editing this file, remove this description.
 >
@@ -49,9 +49,9 @@
 > - If you want to take a class on git and even potentially get certified:
 >   https://education.github.com/experiences/foundations_certificate
 
-Author: <replace these pointy brackets with your full name>
+Author: <Sara El hazmiri>
 
-My partner is <replace these pointy brackets with their full name>, [portfolio link](https://github.com/partner/iot-portfolio)
+My partner is <Jaliah Namatovu>, [portfolio link](https://github.com/jnamatovu/iot-portfolio)
 
 In my team for the final project, I also had the following members:
 - <replace these pointy brackets with their full name>, [portfolio link](https://github.com/partner/iot-portfolio)

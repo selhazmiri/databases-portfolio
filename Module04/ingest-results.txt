@@ -1,0 +1,11 @@
+Run 1:
+input rows: 3
+stored key rows: 3
+reading rows: 3
+
+Run 2:
+input rows: 3
+stored key rows: 3
+reading rows: 3
+
+The second run did not duplicate the three (sensor_id, ts) keys.

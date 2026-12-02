@@ -1,0 +1,7 @@
+*.db
+*.sqlite
+*.sqlite3
+*.parquet
+*.csv
+!Module04/readings.csv
+Module06b/sessions*
