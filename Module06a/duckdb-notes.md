@@ -8,52 +8,89 @@
 | Parquet rows | 2,000,000 |
 | SQLite `SUM(part_price)` | 21,000,000.00 |
 | Parquet `SUM(part_price)` | 21,000,000.00 |
-| Snappy/reference Parquet size | 2.40 MB |
-| Zstandard refresh size | 1,439,670 bytes |
+| SQLite database size | 112,685,056 bytes |
+| Initial Parquet size | 2,325,330 bytes |
+| Zstandard refreshed Parquet size | 1,439,663 bytes |
 
-The CSV export was rerun after normalizing the Module 5 source schema to the
-seven Module 6a report columns. The row count and sum matched, so the benchmark
-was comparing the same data.
+The initial Parquet file is about 48.5 times smaller than SQLite; the final
+Zstandard file is about 78.3 times smaller. The source schema was normalized
+to the seven Module 6a report columns before the history was generated. Row
+count and aggregate sum matched between SQLite and Parquet.
 
 ## Interleaved race
 
-Five interleaved runs were used. Each engine was warmed once before the timed
-runs, and the median plus min-max spread was recorded.
+Five timed runs were recorded for each engine after warm-up. SQLite and
+DuckDB were run in an alternating order for each workload. The values below
+are the median and observed min-to-max range on this machine.
 
 | Query | SQLite median | SQLite spread | DuckDB median | DuckDB spread | Ratio |
 |---|---:|---|---:|---|---:|
-| Dashboard | 4033.0 ms | 3688.0-4497.1 ms | 27.6 ms | 25.1-29.4 ms | 146.0x |
-| Monthly | 3189.1 ms | 3095.0-3368.6 ms | 84.8 ms | 78.4-93.9 ms | 37.6x |
+| Dashboard | 2,946.5 ms | 2,930.5–3,308.4 ms | 31.1 ms | 28.5–32.4 ms | 94.9× |
+| Monthly | 2,386.0 ms | 2,345.5–2,408.5 ms | 83.0 ms | 80.3–86.3 ms | 28.7× |
+
+Raw captured output is in [race-results.txt](./race-results.txt).
 
 ## Physical plan
 
-The DuckDB table scan read only `machine_id`, `site`, `technician`, and
-`part_price`, processed 2,000,000 rows, and passed those rows to a projection.
-`HASH_GROUP_BY` emitted 350 groups. SQLite's plan scanned `report_history`
-sequentially and used a temporary B-tree for grouping.
+The dashboard aggregate's DuckDB plan reported 0.0373 seconds total and
+scanned one Parquet file, all 17 row groups, and 2,000,000 rows. The scan
+projected only `machine_id`, `site`, `technician`, and `part_price`.
+`HASH_GROUP_BY` emitted 350 groups. The SQLite plan reported
+`SCAN report_history` and `USE TEMP B-TREE FOR GROUP BY`.
 
-The full plan is saved in
-[`plan-output.txt`](./plan-output.txt).
+DuckDB `EXPLAIN ANALYZE` executes the query and includes measured operator
+information. SQLite `EXPLAIN QUERY PLAN` reports the access strategy, not
+elapsed execution. The captured output is in
+[plan-output.txt](./plan-output.txt).
 
 ## Engine boundary
 
 | Operation | SQLite | DuckDB |
 |---|---:|---:|
-| 1,000 individual inserts | 1.9 ms | 1582.7 ms |
-| 1,000 primary-key lookups | 2.5 ms | 996.6 ms |
-| Batched inserts | 0.9 ms | 788.5 ms |
+| 1,000 individual inserts | 1.7 ms | 1,705.7 ms |
+| 1,000 primary-key lookups | 6.1 ms | 955.9 ms |
+| Batched inserts | 1.3 ms | 818.6 ms |
 
-The point workload is strongly better on SQLite. Batched writes improve both
-engines but do not change the engine boundary.
+The point workload is strongly better on SQLite. Batching reduced the
+per-statement cost but did not change this workload's engine boundary. Raw
+output is in [boundary-results.txt](./boundary-results.txt).
 
 ## Refresh verification
 
-Two runs completed successfully:
+Two `refresh.py --check` runs successfully rebuilt the Zstandard Parquet and
+matched the SQLite row count and rounded aggregate sum:
 
-```text
-rows=2000000 checksum=21000000.00 size=1439670 elapsed_ms=2826.9
-rows=2000000 checksum=21000000.00 size=1439670 elapsed_ms=3095.1
-```
+| Run | Rows | Sum | File size | Elapsed |
+|---|---:|---:|---:|---:|
+| 1 | 2,000,000 | 21,000,000.00 | 1,439,663 bytes | 195,943.4 ms |
+| 2 | 2,000,000 | 21,000,000.00 | 1,439,663 bytes | 2,537.5 ms |
 
-The refresh verifies row count and aggregate total. It does not independently
-verify every field, every row's key, or the freshness of the source snapshot.
+The first elapsed time was much higher than the second; both are reported
+without treating either as a guaranteed service time. Captured runs:
+[run 1](./refresh-run-1.txt) and [run 2](./refresh-run-2.txt).
+
+The check verifies row count and aggregate value, but it does not independently
+verify every field, row key, source-snapshot consistency, or freshness. A
+production pipeline should record source and completion timestamps, retain a
+last-known-good published file until the new copy is validated, and alert on
+failed or overdue refreshes.
+
+## Optional JSON and row-group exercises
+
+`stretchers.py` creates 50 synthetic JSON device records from the distinct
+machine identifiers in Parquet and joins them back to the report. All 50
+machines matched; the JSON is demonstration data, not a production device
+registry.
+
+The script inspects `done_on` min/max metadata and writes a date-sorted
+Zstandard Parquet file. For the month from 2026-03-01 inclusive to 2026-04-01
+exclusive, the unsorted file's statistics overlap all 17 row groups, while
+the sorted file's statistics overlap one. Both queries returned 68,820 rows
+with a sum of 722,610.00. `EXPLAIN ANALYZE` confirmed that the unsorted query
+scanned 17/17 row groups and the sorted query scanned 1/17. Five-run medians
+were 17.92 ms for the unsorted file and 6.18 ms for the sorted file. The
+sorted file measured 6,922,974 bytes, larger than the 1,439,663-byte
+refreshed source file; row-group pruning improves selectivity here but the
+sorted copy costs additional storage.
+
+Captured output is in [stretchers-results.txt](./stretchers-results.txt).

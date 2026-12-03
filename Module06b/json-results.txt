@@ -1,25 +1,7 @@
-SQLite JSON experiment
-----------------------
-Database: SQLite 3.53.1
-Device rows: 1000
-json_extract scalar results:
-('cnc-01', 'Siemens')
-('cnc-02', 'Fanuc')
-
-json_each for cnc-01:
-('calibrated', '2026-01-10')
-('firmware', '4.2')
-('vendor', 'Siemens')
-
-Plan using the indexed expression:
-SEARCH device USING INDEX ix_device_vendor (<expr>=?)
-
-Plan using meta ->> '$.vendor':
-SCAN device
-
-Matching Fanuc counts: 334 and 334
-Malformed JSON rejected:
-CHECK constraint failed: json_valid(meta)
-
-Conclusion: the indexed expression is used only when the query expression
-matches the expression index.
+﻿devices: 1000
+scalar path: [('cnc-01', 'Siemens'), ('cnc-02', 'Fanuc')]
+json_each: [('calibrated', '2026-01-10'), ('firmware', '4.2'), ('vendor', 'Siemens')]
+json_extract plan: [(3, 0, 61, 'SEARCH device USING INDEX ix_device_vendor (<expr>=?)')]
+arrow plan       : [(2, 0, 216, 'SCAN device')]
+matching counts  : 334 334
+invalid JSON rejected: CHECK constraint failed: json_valid(meta)

@@ -15,6 +15,7 @@ __pycache__/
 *.csv
 !Module04/readings.csv
 !Module01/cnc-02.csv
+Module06a/devices.json
 
 .env
 .env.*

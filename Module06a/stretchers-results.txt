@@ -1,0 +1,7 @@
+JSON devices: 50; joined machines: 50
+date row groups: original=17, sorted=17
+groups overlapping 2026-03-01 to 2026-04-01: original=17, sorted=1
+groups scanned by EXPLAIN ANALYZE: original=17/17, sorted=1/17
+month result: original=(68820, 722610.0), sorted=(68820, 722610.0)
+five-run median: original=17.92 ms, sorted=6.18 ms
+sorted Parquet size: 6922974 bytes

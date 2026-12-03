@@ -5,7 +5,10 @@
 A storage choice should follow the access pattern and its measured boundary.
 SQLite fits local transactions and constraints, DuckDB fits large analytical
 scans, JSON columns fit evolving metadata with deliberate indexes, and a
-key-value store fits disposable direct lookups.
+key-value store fits disposable direct lookups. The module's latest
+20,000-operation run showed that neither `shelve` nor SQLite wins every
+operation: `shelve` reads were faster, while SQLite's batched writes were
+much faster and SQL can answer queries across sessions.
 
 ## What was good?
 
@@ -40,7 +43,8 @@ observed the second write fail while the first held its transaction.
 
 ## Help and extra work
 
-The module evidence now includes runnable JSON, concurrency, and key-value
-experiments plus a workload decision record. The key-value timings are
-platform-specific and should be rerun on the machine used for final
-submission.
+The module evidence includes runnable JSON, concurrency, and key-value
+experiments plus a workload decision record and a maintenance-planner
+project-ticket candidate. The latest local key-value results were
+`shelve` set/get 15.995/0.203 seconds and SQLite set/get 0.055/1.303 seconds;
+these timings are platform-specific.

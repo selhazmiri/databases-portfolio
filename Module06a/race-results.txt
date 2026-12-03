@@ -1,0 +1,2 @@
+dashboard  sqlite  2946.5 ms [2930.5-3308.4] duckdb   31.1 ms [28.5-32.4]   94.9x
+monthly    sqlite  2386.0 ms [2345.5-2408.5] duckdb   83.0 ms [80.3-86.3]   28.7x

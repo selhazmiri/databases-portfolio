@@ -1,123 +1,201 @@
-# Module 6a — Moving the Analytical Workload
+# Module 6a — The Analytical Engine (DuckDB)
 
-## Study goals
+## Learning goals
 
 By the end of this module, I can:
 
-1. Export a SQLite report table to a reproducible Parquet file.
-2. Compare equivalent SQLite and DuckDB aggregate queries using interleaved
-   runs and the median.
-3. Explain a DuckDB `EXPLAIN ANALYZE` plan, including its row counts and
-   dominating operator.
-4. Measure point writes and lookups to identify when DuckDB is the wrong
-   engine.
-5. Decide what remains in SQLite, what moves to a Parquet analytical copy,
-   and how that copy remains fresh.
+1. Build a repeatable analytical history from an existing SQLite reporting
+   table.
+2. Export data to Parquet and verify that the export preserves row counts and
+   aggregate values.
+3. Compare equivalent SQLite and DuckDB queries using repeated, interleaved
+   measurements.
+4. Read query plans and distinguish measured execution plans from planned
+   access strategies.
+5. Measure point-write and lookup workloads to identify the OLTP/OLAP engine
+   boundary.
+6. Design a refresh, validation, and ownership process for an analytical copy.
 
 ## Table of contents
 
-- [Dataset setup](#dataset-setup)
+- [Setup and reproducibility](#setup-and-reproducibility)
 - [Task 1 — Build the history](#task-1--build-the-history)
 - [Task 2 — Convert to Parquet](#task-2--convert-to-parquet)
-- [Task 3 — Race SQLite and DuckDB](#task-3--race-sqlite-and-duckdb)
-- [Task 4 — Read the query plans](#task-4--read-the-query-plans)
-- [Task 5 — Find the engine boundary](#task-5--find-the-engine-boundary)
-- [Task 6 — Decide and document](#task-6--decide-and-document)
+- [Task 3 — Benchmark SQLite and DuckDB](#task-3--benchmark-sqlite-and-duckdb)
+- [Task 4 — Inspect the query plans](#task-4--inspect-the-query-plans)
+- [Task 5 — Measure the engine boundary](#task-5--measure-the-engine-boundary)
+- [Task 6 — Make and document the recommendation](#task-6--make-and-document-the-recommendation)
+- [Task 7 — Refresh and verify the analytical copy](#task-7--refresh-and-verify-the-analytical-copy)
+- [Optional stretchers](#optional-stretchers)
 - [Portfolio evidence](#portfolio-evidence)
-- [Measured results](#measured-results)
+- [Summary](#summary)
 
-## Dataset setup
+## Setup and reproducibility
 
-Module 6a uses the [Module 5](../Module05/Read.MD) `report_jobpart` table as
-its source of truth. `prepare.py` copies that 200,000-row report across ten
-91-day periods to create a reproducible 2,000,000-row history in
-`history.db`.
-
-Run the module from the repository root:
+Module 6a uses Module 5's `report_jobpart` as its source. First build the
+Module 5 source database as described in the
+[Module 5 README](../Module05/Read.MD), then run these commands from the
+repository root:
 
 ```powershell
 uv run python Module06a\prepare.py
 uv run python Module06a\to_parquet.py
 uv run python Module06a\race.py
+$env:PYTHONIOENCODING = "utf-8"
 uv run python Module06a\plan.py
 uv run python Module06a\boundary.py
 uv run python Module06a\refresh.py --check
 ```
 
-Generated databases and Parquet files are evidence outputs and are not
-committed to source control.
+`prepare.py` creates a reproducible 2,000,000-row `history.db` by expanding
+the 200,000-row source across ten 91-day offsets. The generated database, CSV,
+and Parquet files are build outputs and are ignored by Git.
 
 ## Task 1 — Build the history
 
-`prepare.py` creates `history.db` and a source CSV. The script uses a
-recursive 91-day expansion over the original report table.
-
-The generated history contains 2,000,000 rows. It is about 2.5 years of
-repeated report history, which is sufficient for the comparative workload.
+`prepare.py` expands each row from the Module 5 report into ten dated
+historical rows and creates `report_jobpart.csv` from the source report.
+The history contains 2,000,000 rows. `history.db` is the SQLite comparison
+dataset and the source for the verified refresh.
 
 ## Task 2 — Convert to Parquet
 
-`to_parquet.py` expands the source CSV with DuckDB and writes
-`report_history.parquet`. It also checks the row count and sum in both
-engines; an equivalence failure means the data is not ready for benchmarking.
+`to_parquet.py` expands the CSV through DuckDB and writes the initial
+analytical Parquet file. It checks row count and `SUM(part_price)` against
+SQLite before allowing the result to be used.
 
-The Parquet file is immutable in this workflow: refreshes replace the
-completed file rather than updating rows in place.
+| Validation or file | Result |
+|---|---:|
+| SQLite rows | 2,000,000 |
+| Parquet rows | 2,000,000 |
+| SQLite `SUM(part_price)` | 21,000,000.00 |
+| Parquet `SUM(part_price)` | 21,000,000.00 |
+| SQLite database size | 112,685,056 bytes |
+| Initial Parquet size | 2,325,330 bytes |
+| Zstandard refreshed Parquet size | 1,439,663 bytes |
 
-## Task 3 — Race SQLite and DuckDB
+The initial Parquet file is about 48.5 times smaller than SQLite; the final
+Zstandard file is about 78.3 times smaller. Parquet is a columnar analytical
+copy, not a replacement for the normalized transactional source.
 
-`race.py` runs the dashboard and monthly queries five times, alternating
-SQLite and DuckDB and reporting the median with the min-max spread.
+## Task 3 — Benchmark SQLite and DuckDB
 
-The timing table and exact runs are recorded in
-[`duckdb-notes.md`](./duckdb-notes.md).
+`race.py` warms both engines and runs five timed executions for each query,
+alternating SQLite and DuckDB. The table gives medians and observed
+min-to-max ranges from this machine; these are measurements, not universal
+performance guarantees.
 
-## Task 4 — Read the query plans
+| Query | SQLite median (range) | DuckDB median (range) | DuckDB speedup |
+|---|---:|---:|---:|
+| Dashboard aggregate | 2,946.5 ms (2,930.5–3,308.4) | 31.1 ms (28.5–32.4) | 94.9× |
+| Monthly aggregate | 2,386.0 ms (2,345.5–2,408.5) | 83.0 ms (80.3–86.3) | 28.7× |
 
-`plan.py` captures DuckDB `EXPLAIN ANALYZE` for the dashboard aggregate.
-The plan identifies the `READ_PARQUET` table scan and the `HASH_GROUP_BY`
-operator. `EXPLAIN ANALYZE` is a measured plan because it executes the
-query; SQLite `EXPLAIN QUERY PLAN` is a prediction of access strategy.
+DuckDB is substantially faster for these scans and grouped aggregates on the
+Parquet copy. The exact output is saved in
+[race-results.txt](./race-results.txt).
 
-## Task 5 — Find the engine boundary
+## Task 4 — Inspect the query plans
 
-`boundary.py` measures 1,000 individual inserts and lookups in SQLite and
-DuckDB. It also reports the `executemany` insert variant. The boundary script
-shows where per-statement OLTP work belongs in SQLite and bulk analytical
-work belongs in DuckDB.
+`plan.py` runs DuckDB `EXPLAIN ANALYZE` and SQLite `EXPLAIN QUERY PLAN` for
+the dashboard aggregate. The captured output is in
+[plan-output.txt](./plan-output.txt).
 
-## Task 6 — Decide and document
+- DuckDB's `READ_PARQUET` scan read one file and scanned all 17 row groups,
+  processing 2,000,000 rows. It projected `machine_id`, `site`, `technician`,
+  and `part_price`, then `HASH_GROUP_BY` produced 350 groups.
+- DuckDB reported 0.0373 seconds total for this plan capture. The displayed
+  operator times are measured execution details, not a substitute for the
+  separate repeated benchmark.
+- SQLite reported `SCAN report_history` and `USE TEMP B-TREE FOR GROUP BY`.
+  `EXPLAIN QUERY PLAN` describes the selected access strategy; it does not
+  report actual elapsed query execution.
 
-The short operations recommendation is in
-[`recommendation.md`](./recommendation.md). It identifies the moving
-analytical workload, the systems that remain in SQLite, refresh ownership,
-and stale-data detection.
+The plan output contains Unicode box-drawing characters. On Windows,
+`PYTHONIOENCODING=utf-8` avoids the default cp1252 console encoding failure.
 
-## Measured results
+## Task 5 — Measure the engine boundary
 
-The five-run interleaved benchmark measured 4033.0 ms in SQLite and 27.6 ms
-in DuckDB for the dashboard aggregate: 146.0 times faster in this run.
-The monthly aggregate measured 3189.1 ms in SQLite and 84.8 ms in DuckDB:
-37.6 times faster. DuckDB processed 2,000,000 scan rows and produced 350
-groups from `machine_id`, `site`, `technician`, and `part_price`.
+`boundary.py` times 1,000 individual inserts, 1,000 primary-key lookups, and
+batched inserts. Results from this run:
 
-The boundary benchmark measured 1.9 ms for 1,000 SQLite inserts versus
-1582.7 ms for DuckDB, and 2.5 ms for SQLite lookups versus 996.6 ms for
-DuckDB. Details and refresh outputs are in
-[`duckdb-notes.md`](./duckdb-notes.md).
+| Operation | SQLite | DuckDB |
+|---|---:|---:|
+| 1,000 individual inserts | 1.7 ms | 1,705.7 ms |
+| 1,000 lookups | 6.1 ms | 955.9 ms |
+| Batched inserts | 1.3 ms | 818.6 ms |
+
+These in-memory microbenchmarks show the cost of repeatedly issuing small
+OLTP-style statements to DuckDB. SQLite is the better fit for frequent
+individual writes and point lookups; DuckDB is the better fit for bulk scans
+and analytics. See [boundary-results.txt](./boundary-results.txt).
+
+## Task 6 — Make and document the recommendation
+
+The [operations recommendation](./recommendation.md) keeps transactional
+records, operational updates, and live point lookups in SQLite. DuckDB reads
+a denormalized Parquet reporting copy for dashboards and month-end analysis.
+The memo also assigns refresh ownership, describes stale-data labeling, and
+sets row-count and aggregate checks as failure signals.
+
+## Task 7 — Refresh and verify the analytical copy
+
+`refresh.py --check` rebuilds `report_history.parquet` from the SQLite source
+using Zstandard compression, then compares row counts and rounded
+`SUM(part_price)` values. It was run twice:
+
+| Run | Rows | Sum | Size | Elapsed |
+|---|---:|---:|---:|---:|
+| 1 | 2,000,000 | 21,000,000.00 | 1,439,663 bytes | 195,943.4 ms |
+| 2 | 2,000,000 | 21,000,000.00 | 1,439,663 bytes | 2,537.5 ms |
+
+Both checks matched SQLite. The unusually slow first run is retained as
+measured rather than hidden; the second run is not a guaranteed refresh SLA.
+The repeatable command outputs are saved in
+[refresh-run-1.txt](./refresh-run-1.txt) and
+[refresh-run-2.txt](./refresh-run-2.txt).
+
+The check catches row-count and total-value differences, but matching count
+and sum alone cannot prove every field is identical or that the source
+snapshot is current. A production refresh should build a new file, validate
+it, publish it atomically, retain the previous good file on failure, and
+record the source snapshot time and last-success time. Label reports with
+their data-as-of time and alert the refresh owner on failure or staleness.
+
+## Optional stretchers
+
+- **JSON enrichment:** [stretchers.py](./stretchers.py) creates 50 JSON
+  device records from the distinct machine identifiers and joins them to
+  Parquet in DuckDB. All 50 machines joined. The records demonstrate the
+  JSON/Parquet join; they are synthetic enrichment, not a production device
+  registry.
+- **Row-group pruning:** the same script inspects `done_on` min/max metadata,
+  writes a date-sorted Zstandard Parquet file, and compares an identical
+  one-month query. The unsorted file's date range overlaps all 17 row groups;
+  the sorted file's range overlaps 1. Both return 68,820 rows and a sum of
+  722,610.00. `EXPLAIN ANALYZE` confirmed 17/17 row groups scanned for the
+  unsorted file and 1/17 for the sorted file. Five-run medians were 17.92 ms
+  unsorted and 6.18 ms sorted. The sorted file is 6,922,974 bytes, so this
+  layout trades a larger file (compared with the refreshed source Parquet)
+  for narrower date statistics.
+- **Zstandard compression and refresh:** completed by Task 7; the refreshed
+  source file is 1,439,663 bytes and passed both validation checks.
 
 ## Portfolio evidence
 
-- [ ] `prepare.py`, `to_parquet.py`, and matched row-count and sum checks
-- [ ] Parquet and SQLite file sizes
-- [ ] `race.py` and median timing table
-- [ ] `plan.py` output with the dominating operator marked
-- [ ] `boundary.py` insert and lookup measurements
-- [ ] [Operations recommendation](./recommendation.md)
-- [ ] [DuckDB notes](./duckdb-notes.md)
-- [ ] [Reflection](../Reflections/ref06.md)
-- [ ] [Next: Module 6b — Polyglot Persistence](../Module06b/README.md)
+- [History preparation script](./prepare.py) and [Parquet export script](./to_parquet.py)
+- [Interleaved benchmark output](./race-results.txt)
+- [DuckDB and SQLite plan output](./plan-output.txt)
+- [Point workload output](./boundary-results.txt)
+- [Refresh verification, run 1](./refresh-run-1.txt) and [run 2](./refresh-run-2.txt)
+- [Optional JSON and row-group exercise](./stretchers.py) with [captured results](./stretchers-results.txt)
+- [Operations recommendation](./recommendation.md)
+- [Benchmark notes](./duckdb-notes.md)
+- [Reflection 6](../Reflections/ref06.md)
+- [Next: Module 6b — Polyglot Persistence](../Module06b/README.md)
 
 ## Summary
 
-Module 6a compares SQLite and DuckDB for analytical work and uses measurements to decide where each workload belongs.
+This module built and verified a compact Parquet reporting copy, measured its
+analytical speed advantage, and confirmed that SQLite remains the better
+choice for point writes and lookups. A checked, time-labelled refresh keeps
+the analytical copy useful without replacing the transactional source.
