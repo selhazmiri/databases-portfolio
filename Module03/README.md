@@ -98,3 +98,7 @@ window-function rewrites for late orders, including plans to compare.
 - [ ] [injection_demo.py](./injection_demo.py)
 - [ ] [window-subquery.sql](./window-subquery.sql)
 - [ ] [Reflection 3](../Reflections/ref03.md)
+
+## Summary
+
+Module 3 practises writing and verifying SQL, reading query plans, benchmarking indexes, and preventing SQL injection.

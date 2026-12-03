@@ -139,3 +139,7 @@ Evidence: [mermaid-lab.md](./mermaid-lab.md)
 - [ ] [inheritance.md](./inheritance.md)
 - [ ] [mermaid-lab.md](./mermaid-lab.md)
 - [ ] [Reflection 2](../Reflections/ref02.md)
+
+## Summary
+
+Module 2 reconstructs a legacy database model, identifies integrity defects, and documents a repaired data contract.

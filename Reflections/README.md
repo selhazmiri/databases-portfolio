@@ -9,3 +9,7 @@ and answer the prompts there. The template includes the **AI-verification** ques
 
 `ref01.md` spells the prompts out as a worked example; the other reflection files
 can simply link back to the template and contain your answers.
+
+## Summary
+
+This folder contains the course reflection template and one learning reflection for each module or session.

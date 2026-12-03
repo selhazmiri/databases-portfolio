@@ -1,0 +1,7 @@
+﻿alarm_id  sensor_id          ts           value          reason
+--------  ---------  -------------------  -----  -----------------------
+       1          2  2026-03-01 08:01:00    2.5  vibration over 2.0 mm/s
+       2          2  2026-03-01 09:00:00    2.7  vibration over 2.0 mm/s
+audit_id  reading_id  old_value  new_value      changed_at
+--------  ----------  ---------  ---------  -------------------
+       1           4        2.7        1.4  2026-12-03 08:04:50

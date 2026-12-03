@@ -1,11 +1,13 @@
-Run 1:
+﻿Run 1:
 input rows: 3
 stored key rows: 3
 reading rows: 3
+audit rows after run 1: 0
 
 Run 2:
 input rows: 3
 stored key rows: 3
 reading rows: 3
+audit rows after run 2: 0
 
-The second run did not duplicate the three (sensor_id, ts) keys.
+The second run did not duplicate the three (sensor_id, ts) keys or create audit events for unchanged values.

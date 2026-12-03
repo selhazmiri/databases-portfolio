@@ -117,3 +117,7 @@ DuckDB. Details and refresh outputs are in
 - [ ] [DuckDB notes](./duckdb-notes.md)
 - [ ] [Reflection](../Reflections/ref06.md)
 - [ ] [Next: Module 6b — Polyglot Persistence](../Module06b/README.md)
+
+## Summary
+
+Module 6a compares SQLite and DuckDB for analytical work and uses measurements to decide where each workload belongs.

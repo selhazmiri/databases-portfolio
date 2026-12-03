@@ -1,8 +1,10 @@
-AFTER timing:
-The new reading is already queryable inside an AFTER INSERT trigger.
+timing  sensor_id          ts           reading_visible
+------  ---------  -------------------  ---------------
+BEFORE          2  2026-03-01 10:00:00                0
 
-BEFORE timing:
-The new reading is not queryable inside a BEFORE INSERT trigger.
+timing  sensor_id          ts           reading_visible
+------  ---------  -------------------  ---------------
+AFTER           2  2026-03-01 10:01:00                1
 
-AFTER is the appropriate default for this alarm because it confirms that the
-reading was accepted and then records the derived alarm side effect.
+The probe queried the matching row from inside each trigger. Both test
+inserts were rolled back, and the normal AFTER alarm trigger was restored.

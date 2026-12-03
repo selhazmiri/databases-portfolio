@@ -59,6 +59,7 @@ END;
 CREATE TRIGGER trg_reading_audit
 AFTER UPDATE OF value ON reading
 FOR EACH ROW
+WHEN NEW.value IS NOT OLD.value
 BEGIN
     INSERT INTO audit(reading_id, old_value, new_value)
     VALUES(NEW.reading_id, OLD.value, NEW.value);

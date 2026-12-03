@@ -22,7 +22,14 @@ I discussed local-first trade-offs with classmates and compared where SQLite wou
 
 ## How did you verify AI suggestions?
 
-I asked for SQL to calculate an overnight average and checked the response against the schema and the intended 18:00–06:00 time range. I ran the query against real telemetry rows and also tested boundary times. I found that filtering with `time(ts) >= '18:00:00'` alone excluded early-morning readings, and grouping across dates could combine more history than intended.
+I checked the reference SQL for average spindle load against the `readings`
+schema and the stated “after 18:00” condition. The bound
+`time(ts) > ?` query returned 14,398 evening readings per machine, and
+`EXPLAIN QUERY PLAN` showed a table scan. I also compared it with
+`ts LIKE '%18%'`, which returned only 6,034 rows per machine because it
+matches text fragments in the timestamp rather than a time boundary. This
+confirmed that a plausible-looking SQL filter still needs result and plan
+checks.
 
 ## Help and extra work
 

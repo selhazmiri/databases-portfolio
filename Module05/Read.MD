@@ -339,3 +339,7 @@ changed with the query plan, and DuckDB made the normalized join quick. I
 would keep transactional facts in 3NF and add a denormalized dashboard table
 only when its measured read benefit justifies the extra storage and the work
 needed to keep it fresh.
+
+## Summary
+
+Module 5 compares normalized and denormalized designs using functional dependencies, anomaly tests, and measured workload costs.

@@ -91,34 +91,35 @@ END;
 CREATE TRIGGER trg_reading_audit
 AFTER UPDATE OF value ON reading
 FOR EACH ROW
+WHEN NEW.value IS NOT OLD.value
 BEGIN
     INSERT INTO audit(reading_id, old_value, new_value)
     VALUES (NEW.reading_id, OLD.value, NEW.value);
 END;
 ```
 
-Inserting a vibration reading of `2.5` raised an alarm. Updating that reading
-to `2.6` produced an audit record:
+Inserting vibration readings above `2.0` raised alarms. Updating the
+`09:00:00` reading from `2.7` to `1.4` produced an audit record. Replaying
+unchanged CSV rows did not produce audit rows because of the `WHEN` clause:
 
 ```sql
-INSERT INTO reading(sensor_id, ts, value, interval_s)
-VALUES (2, '2026-03-01 08:01:00', 2.5, 1);
 UPDATE reading
-SET value = 2.6
-WHERE sensor_id = 2 AND ts = '2026-03-01 08:01:00';
+SET value = 1.4
+WHERE sensor_id = 2 AND ts = '2026-03-01 09:00:00';
 ```
 
 ```text
 alarm_id  sensor_id          ts           value          reason
 --------  ---------  -------------------  -----  -----------------------
        1          2  2026-03-01 08:01:00    2.5  vibration over 2.0 mm/s
+       2          2  2026-03-01 09:00:00    2.7  vibration over 2.0 mm/s
 
 audit_id  reading_id  old_value  new_value      changed_at
 --------  ----------  ---------  ---------  -------------------
-       1           2        2.5        2.6  2026-11-19 08:33:14
+       1           4        2.7        1.4  2026-12-03 08:04:50
 ```
 
-The final reading value is `2.6`; its virtual `energy_j` is also `2.6`.
+The final reading value is `1.4`; its virtual `energy_j` is also `1.4`.
 
 ## Task 5: BEFORE vs AFTER alarm timing
 
@@ -130,8 +131,8 @@ was already visible during the trigger. The same test was repeated with
 ```text
 timing  sensor_id          ts           reading_visible
 ------  ---------  -------------------  ---------------
-AFTER           2  2026-03-01 08:03:00                1
-BEFORE          2  2026-03-01 08:02:00                0
+BEFORE          2  2026-03-01 10:00:00                0
+AFTER           2  2026-03-01 10:01:00                1
 ```
 
 Both versions could insert an alarm using `NEW` values, but the `BEFORE`
@@ -162,8 +163,8 @@ SELECT * FROM machine_health ORDER BY machine_id, metric;
 ```text
 machine_id  metric   peak  n
 ----------  -------  ----  -
-cnc-01      temp_c   41.7  1
-cnc-01      vib_rms   2.6  1
+cnc-01      temp_c   41.7  2
+cnc-01      vib_rms   2.5  2
 ```
 
 On POSIX systems, the requested file-permission demonstration is:
@@ -202,7 +203,7 @@ sqlite3 "file:Module04/edge.db?mode=ro" "DELETE FROM reading;"
 ```text
 reading_count
 -------------
-2
+4
 Error in 3rd command line argument: attempt to write a readonly database
 ```
 
@@ -256,3 +257,42 @@ INSERT INTO sensor VALUES (3,'cnc-01','temp_c','degC');
 ```text
 Error near line 11: UNIQUE constraint failed: sensor.machine_id, sensor.metric
 ```
+
+### Domain metric and `NOT NULL`
+
+The allowed metric list rejects an unknown metric:
+
+```sql
+INSERT INTO sensor VALUES (3,'cnc-02','bogus','?');
+```
+
+```text
+CHECK constraint failed: metric IN ('temp_c','vib_rms','spindle_load')
+```
+
+`reading.value` is separately `NOT NULL`, so a missing value fails before it
+can be treated as a valid physical reading:
+
+```sql
+INSERT INTO reading(sensor_id, ts, value, interval_s)
+VALUES (1,'2026-03-01 08:00:04',NULL,1);
+```
+
+```text
+NOT NULL constraint failed: reading.value
+```
+
+By contrast, a stand-alone check evaluates to unknown for `NULL` and passes:
+
+```sql
+CREATE TABLE null_check(x REAL CHECK(x > 0)) STRICT;
+INSERT INTO null_check VALUES (NULL);
+SELECT x FROM null_check;
+```
+
+```text
+x
+```
+
+The result contains one row with a `NULL` value. Add `NOT NULL` when
+`NULL` is not valid.

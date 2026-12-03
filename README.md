@@ -1,77 +1,118 @@
-# HSBI Databases Portfolio
+# Databases Portfolio
 
-> When you start editing this file, remove this description.
->
-> Use this repository as a **template** (do not fork it).
-> Everything that you do for this class should be documented here
-> as well as include documented links for the work of your peers.
-> This is an artifact that you can come back to any time later to
-> connect and remember this class. It might even come in handy for
-> a job application where projects are more important than grades. 
-> Make this portfolio **public** (or at least readable by your instructor) and share it with your peers
-> (initially you will have a partner, later several team or group-mates).
-> You will mainly document your own work in this git repository.
-> If you work on a module in a team and distribute several tasks among your peers,
-> just link to your peer's task into their github repository. When linking, describe
-> in one sentence what you understood that your peer did in this task.
-> Your peers should respectively link back to you, so that for each one
-> there is a full module description that can be assessed individually.
-> 
-> Make sure to follow good git etiquette in this repository.
-> The only binaries that are allowed to be checked in are images
-> and GIFs (small animations), exception: tables can be done as pdf
-> or google sheet link but are preferred in markup.
-> This means, no zip, jar, word, libre office documents or PDFs in
-> should be checked into this repository.
-> Documentation has to be written in markdown or restructured text.
-> PDFs, google documents, or videos can be linked,
-> but cannot include "personal" documentation.
-> Pictures you took in class but also links to pictures or videos are welcome.
-> If you have hand written notes, just add them as image
-> (or process them with an AI tool into markup).
->  
-> For the final project consider having its own repository, but still document
-> your own work here and link to the produced artifacts in that project repository.
->
-> Start with the optional `PreStudy/` folder (if your class has a pre-study) and then Module 1: have a small log (keywords are fine, we appreciate sentences, but can read keywords quicker as you usually have to present your tasks to an instructor this is more a help for yourself than for us) and pictures from class and lab tasks in here.
->
-> **`Module01` and `Module02` are examples** from the IoT introduction class. Adjust their headings, tasks, and reflections to match your actual course content.
-> Create further modules as `Module03`, `Module04`, … — always a capital `M` and two digits, matching `Module01` and `Module02`.
-> Use [ModuleNN.md](ModuleNN.md) as the content template for a new module; copy it into `Module03/README.md`, `Module04/README.md`, … and fill in the placeholders.
->
-> **`PreStudy/` is optional.** Not all classes have a pre-study. If yours does not, simply delete the folder and remove it from the table of contents.
-> Any code goes into git repo (needs to be linked in portfolio). If you use example codes without changes, you can also link to it.
->
-> Resources:
-> - A nice markdown cheatsheet: https://github.com/adam-p/markdown-here/wiki/Markdown-Cheatsheet
-> - The beginner's guide to git & github: https://www.freecodecamp.org/news/the-beginners-guide-to-git-github/
-> - Slightly longer git-intro tutorial video: https://youtu.be/8Dd7KRpKeaE
-> - If you want to take a class on git and even potentially get certified:
->   https://education.github.com/experiences/foundations_certificate
-
-Author: <Sara El hazmiri>
-
-My partner is <Jaliah Namatovu>, [portfolio link](https://github.com/jnamatovu/iot-portfolio)
-
-In my team for the final project, I also had the following members:
-- <replace these pointy brackets with their full name>, [portfolio link](https://github.com/partner/iot-portfolio)
-- <replace these pointy brackets with their full name>, [portfolio link](https://github.com/partner/iot-portfolio)
-
-Our team final project repository is [here](https://github.com/somewhere/final-iot-project)
-
-My personal profile and expectations, you can find [here](Module01/README.md#task-personal-profile).
+Portfolio for the HSBI Databases course. This repository records module
+learning goals, task solutions, runnable examples, measurements, and
+reflections. Generated database files are rebuilt from source scripts rather
+than committed.
 
 ## Table of Contents
 
-- [Pre-study (optional)](PreStudy/README.md)
-- [Module 1: IoT Introduction — example](Module01/README.md), 
-  [Reflection 1](Reflections/ref01.md)
-- [Module 2: Hardware and Basic Electronics — example](Module02/README.md),
-  [Reflection 2](Reflections/ref02.md), [Reflection 3](Reflections/ref03.md)
-- ...
+- [Portfolio Overview](#portfolio-overview)
+- [Module 1 — Introduction and Local-First Foundations](#module-1--introduction-and-local-first-foundations)
+- [Module 2 — Data Contracts and Legacy Schemas](#module-2--data-contracts-and-legacy-schemas)
+- [Module 3 — LLM-Assisted SQL and Query Profiling](#module-3--llm-assisted-sql-and-query-profiling)
+- [Module 4 — Data Integrity and Triggers](#module-4--data-integrity-and-triggers)
+- [Module 5 — Normalization](#module-5--normalization)
+- [Module 6a — Analytical Workloads](#module-6a--analytical-workloads)
+- [Module 6b — Polyglot Persistence](#module-6b--polyglot-persistence)
+- [Reflections](#reflections)
+- [Learning Goals](#learning-goals)
+- [Reproducing the Environment](#reproducing-the-environment)
+- [Team](#team)
 
-## Miscellanious
+## Portfolio Overview
 
-- [Hardware in my/our possession](Hardware/README.md)
+Each module links its learning goals to task solutions and evidence. The
+module pages are the source of detailed procedures and results.
 
+## Module 1 — Introduction and Local-First Foundations
 
+[Module 1: all tasks, learning goals, and solutions](Module01/README.md)
+
+Learning goals: understand the course and portfolio workflow; configure Git
+and a reproducible `uv` environment; distinguish embedded and client/server
+databases; load and query telemetry; and verify generated SQL.
+
+## Module 2 — Data Contracts and Legacy Schemas
+
+[Module 2: ER modeling, integrity checks, and data contracts](Module02/README.md)
+
+Learning goals: reconstruct an ER model, find integrity defects, identify
+keys and relationships, and encode data rules in Pydantic and SQLAlchemy.
+
+## Module 3 — LLM-Assisted SQL and Query Profiling
+
+[Module 3: query correctness, plans, indexes, and SQL injection](Module03/README.md)
+
+Learning goals: write reports with joins and aggregates, read SQLite query
+plans, measure indexes, verify generated SQL, and use bound parameters.
+
+## Module 4 — Data Integrity and Triggers
+
+[Module 4: constraints, ingestion, triggers, and access control](Module04/README.md)
+
+Learning goals: enforce data domains and relationships, use generated
+columns, ingest replayed readings safely, and implement alarm/audit behavior.
+
+## Module 5 — Normalization
+
+[Module 5: normalization notes](Module05/Read.MD)
+
+Learning goals and normalization evidence are documented with the module
+materials, including the recommendation and query-plan notes.
+
+## Module 6a — Analytical Workloads
+
+[Module 6a: SQLite, DuckDB, Parquet, and workload boundary](Module06a/README.md)
+
+Learning goals: export report history to Parquet, compare equivalent queries,
+read DuckDB plans, measure point operations, and document refresh strategy.
+
+## Module 6b — Polyglot Persistence
+
+[Module 6b: JSON, key-value access, concurrency, and storage decisions](Module06b/README.md)
+
+Learning goals: query indexed JSON, compare key-value stores, explain
+concurrency trade-offs, and choose storage per workload based on evidence.
+
+## Reflections
+
+- [Reflection 1](Reflections/ref01.md)
+- [Reflection 2](Reflections/ref02.md)
+- [Reflection 3](Reflections/ref03.md)
+- [Reflection 4](Reflections/ref04.md)
+- [Reflection 5](Reflections/ref05.md)
+- [Reflection 6a](Reflections/ref06.md)
+- [Reflection 6b](Reflections/ref06b.md)
+
+## Learning Goals
+
+Across the portfolio, I practice modeling relational data, enforcing
+integrity, writing and verifying SQL, profiling queries, selecting indexes,
+comparing embedded and server databases, processing analytical data, and
+defending storage choices with measurements.
+
+## Reproducing the Environment
+
+Install `uv`, then run:
+
+```powershell
+uv sync
+uv run uv-check.py
+```
+
+The Python version is pinned in [`.python-version`](.python-version), and
+[`uv.lock`](uv.lock) records exact dependencies. Database, virtual
+environment, generated CSV, and secret files are excluded by
+[`.gitignore`](.gitignore).
+
+## Team
+
+- Sara El Hazmiri — [GitHub](https://github.com/selhazmiri)
+- Louay — [GitHub](https://github.com/louayXO)
+- Favour Atem — [GitHub](https://github.com/Favouratem)
+- John Manu Opoku — [Database Portfolio](https://github.com/natureblackmore-20/Database_Protfolio)
+
+## Summary
+
+This portfolio collects my database course tasks, solutions, measurements, and reflections.

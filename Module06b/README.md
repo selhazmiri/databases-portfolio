@@ -162,3 +162,7 @@ one database style is always superior.
 - [DuckDB: Why DuckDB](https://duckdb.org/why_duckdb.html)
 - [Local-first software](https://www.inkandswitch.com/essay/local-first/)
 - [Nushell](https://www.nushell.sh/)
+
+## Summary
+
+Module 6b compares JSON, key-value, and relational storage, then uses workload evidence to defend a local-versus-server database decision.

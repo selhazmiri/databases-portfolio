@@ -1,0 +1,9 @@
+﻿rows_per_machine: [('cnc-01', 57600), ('cnc-02', 57600), ('cnc-03', 57600)]; elapsed_ms=192.112
+peak_vibration: [('cnc-01', 2.398), ('cnc-02', 3.168), ('cnc-03', 2.55)]; elapsed_ms=165.141
+above_alarm: [(11714,)]; elapsed_ms=33.315
+overnight_average: [('cnc-03', 60.434, 14398), ('cnc-01', 60.368, 14398), ('cnc-02', 60.357, 14398)]; elapsed_ms=71.485
+overnight_plan: [(7, 0, 216, 'SCAN readings'), (12, 0, 0, 'USE TEMP B-TREE FOR GROUP BY'), (55, 0, 0, 'USE TEMP B-TREE FOR ORDER BY')]
+incorrect_like_count: [('cnc-01', 6034), ('cnc-02', 6034), ('cnc-03', 6034)]
+total_rows: 172800
+database_bytes: 10526720
+database_mib: 10.04

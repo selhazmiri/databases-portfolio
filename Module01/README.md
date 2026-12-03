@@ -1,512 +1,324 @@
-# Module 1
+# Module 1 — Introduction & Local-First Foundations
+
+[Back to the portfolio](../README.md) | [Reflection 1](../Reflections/ref01.md)
+
+This module introduces the course workflow and uses reproducible CNC telemetry
+to compare embedded databases with client/server databases, practice SQLite,
+and verify a generated SQL query.
 
 ## Table of Contents
 
-- [Task 1: Course and CBL/PBL overview](#task-1)
-- [Task 2: GitHub portfolio setup](#task-2)
-- [Team](#team)
-- [Task 3: Install the toolchain with uv](#task-3)
-- [Task 4: Meet the SQLite shell](#task-4)
-- [Task 5: Play SQL Island](#task-5)
-- [Task 6: Load telemetry and query it from Python](#task-6)
-- [Reflection 1](#reflection-1)
-
-Story Question;
-Wittkamp Zerspanung GmbH is a small machine shop in Gütersloh that wants to monitor its CNC milling machines. The vendor Cirrus Cloud Systems proposes the classic setup: a cloud server, a PostgreSQL instance, a REST backend, a React frontend, and a monthly invoice. The plant manager, Kai Lehmann — an HSBI Industrial Engineering alum — asks one question the vendor cannot answer cheaply: "How many rows per day, and who else is reading this?"
-# answer #
-Kai Lehmann's question challenges whether the proposed cloud architecture is actually justified for a small machine shop.
-[ Who else is reading this?] -addresses data ownership and privacy. If the data is sent to a cloud service, it may be accessed by the vendor's infrastructure, administrators, backup systems, monitoring tools, or third-party services involved in running the platform. The plant manager wants to know why the data needs to leave the factory at all if the primary users are local engineers and machine operators.
-
-Looking at the telemetry example in the module, each CNC machine records one reading every 3 seconds. With three machines, that produces 86,400 rows per day (28,800 readings per machine per day × 3 machines). This is a relatively small amount of data that can easily be handled by an embedded database such as SQLite on a local PC or industrial gateway
-Module description
-1) Explain how this class works — the CBL/PBL philosophy, the portfolio-based project work assessment, and the "moving bar" of a first-time course.
-2) Set up your personal GitHub portfolio from the course template, with a clean first commit and a .gitignore that keeps databases and secrets out of Git.
-3) Set up the entire toolchain reproducibly with uv — one fixed Python plus SQLite, DuckDB, Datasette, and more — on Windows, macOS, or Linux, and verify it.
-4) Explain — with a measurement, not a slide — the difference between an embedded database and a client/server database, and why most local apps should not run a server.
-5) Load real rows into SQLite and query them from Python using bound parameters.
-6) Take a first LLM-generated query, run it, and begin the habit that defines this course: verify before you trust.
+- [Learning Goals](#learning-goals)
+- [Task 1 — Course, portfolio, and project story](#task-1--course-portfolio-and-project-story)
+- [Task 2 — Git and Markdown in the pod](#task-2--git-and-markdown-in-the-pod)
+- [Task 3 — Reproducible toolchain with uv](#task-3--reproducible-toolchain-with-uv)
+- [Task 4 — SQLite shell and database shapes](#task-4--sqlite-shell-and-database-shapes)
+- [Task 5 — SQL Island](#task-5--sql-island)
+- [Task 6 — Generate, load, and query telemetry](#task-6--generate-load-and-query-telemetry)
+- [Task 7 — Generate and verify SQL](#task-7--generate-and-verify-sql)
+- [Task 8 — Publish data with Datasette](#task-8--publish-data-with-datasette-stretcher)
+- [Task 9 — SQLite shell power moves](#task-9--sqlite-shell-power-moves-optional)
+- [Task 10 — Datasette filters and JSON API](#task-10--datasette-filters-and-json-api-optional)
+- [Task 11 — Datasette Lite and sqlite-utils](#task-11--datasette-lite-and-sqlite-utils-optional)
+- [Portfolio evidence and remaining personal actions](#portfolio-evidence-and-remaining-personal-actions)
+- [Reflection](#reflection)
 
 ## Learning Goals
 
-> **How to use the learning goals.** Copy the module's learning goals from the course workbook into the block below. Keep the `LG1`, `LG2`, … IDs and a one-word keyword. In each task, write `Proves: LG2` (or link to `[LG2](#lg2)`) so you can find the evidence quickly at checkpoint time. In the **Evidence** line under each goal, link to the task that proves it.
+By the end of this module, I can:
 
-<a id="task-1"></a>
-<a id="lg1"></a>
-### LG1 — `<CBL/PBL>`
+1. Explain the course's challenge-/project-based learning approach, portfolio
+   assessment, and the evolving expectations of a first-time course.
+2. Set up a personal portfolio with a clean history and a `.gitignore` that
+   excludes local databases and secrets.
+3. Reproduce the course toolchain with `uv`, a pinned Python version, and
+   locked packages.
+4. Explain the difference between embedded and client/server databases using
+   the workload and measurements in this module.
+5. Load real rows into SQLite and query them from Python with bound parameters.
+6. Test, profile, and challenge an LLM-generated query before trusting it.
 
+## Task 1 — Course, portfolio, and project story
 
-Explain how this class works — the CBL/PBL philosophy, the portfolio-based project work assessment, and the "moving bar" of a first-time course
+### Course approach
 
-**Evidence:** [Task Inspirations](#task-inspirations)
+The course uses challenge-/project-based learning: students work toward
+learning goals through practical tasks, collaborate in task pods, and keep
+evidence in a portfolio. The portfolio, project work, and reflections are used
+to show learning. Since this is a first-time course, the tasks and assessment
+bar can evolve; the stable contract is to demonstrate the learning goals and
+record evidence and reflections as the work progresses.
 
-<a id="task-2"></a>
-<a id="lg2"></a>
-### LG2 — `<GitHub portfolio>`
+### Local-first story and database choice
 
-Set up your personal GitHub portfolio from the course template, with a clean first commit and a .gitignore that keeps databases and secrets out of Git.
-<a id="team"></a>
-## TEAM ##
-Sara el hazmiri -https://github.com/selhazmiri
+Wittkamp Zerspanung GmbH wants to monitor three CNC machines. Plant manager
+Kai Lehmann asks how many readings the system creates and who needs to read
+them. The reproducible workload here has 172,800 rows over two days, or
+86,400 per day, with one local dashboard and a weekly report as the intended
+readers. SQLite stores this data in one local file and needs no separate
+database server. The decision is not that a server is always wrong: use one
+when measured requirements such as concurrent remote writers, shared access,
+or centralized administration justify its operational cost.
 
-louay -https://github.com/louayXO
+| Shape | Example | Benefit | Cost / trade-off |
+|---|---|---|---|
+| Embedded | SQLite, DuckDB | Local file, no database service to deploy, works offline | SQLite serializes writers; sharing across machines needs another design |
+| Client/server | PostgreSQL, MySQL | Many clients can share a centrally managed database | Adds a service, network, credentials, backups, and operational failure modes |
 
-Favour Atem -https://github.com/Favouratem
+This dataset does not establish a cloud price. A cloud cost estimate would
+need a named provider, retention period, compute/storage tier, network use,
+and backup requirements. The local-first solution avoids a recurring
+database-service bill for this single-node workload.
 
-John Manu Opoku-https://github.com/natureblackmore-20/Database_Protfolio
+The story is also recorded in [story-seed.md](./story-seed.md).
 
+## Task 2 — Git and Markdown in the pod
 
-<a id="lg3"></a>
-### LG3 — `<toolchain>`
+This repository is the personal portfolio. The project `.gitignore` excludes
+virtual environments, databases, generated telemetry CSVs, Python caches,
+and environment files. The module pages link to each other and to the
+reflection pages.
 
-## Set up the entire toolchain reproducibly with uv — one fixed Python plus SQLite, DuckDB, Datasette, and more — on Windows, macOS, or Linux, and verify it.## 
+| Pod member | Portfolio |
+|---|---|
+| Sara El Hazmiri | [selhazmiri](https://github.com/selhazmiri) |
+| Louay | [louayXO](https://github.com/louayXO) |
+| Favour Atem | [Favouratem](https://github.com/Favouratem) |
+| John Manu Opoku | [Database Portfolio](https://github.com/natureblackmore-20/Database_Protfolio) |
 
-<a id="task-3"></a>
-## Task 3: Install your whole toolchain with uv ##
-Installing a toolchain with uv means using the uv package manager to create a reproducible Python development environment. You install uv, pin a specific Python version (3.14), create an isolated virtual environment, and install all required tools and libraries such as DuckDB, Datasette, sqlite-utils, Pydantic, and SQLAlchemy. uv automatically manages dependencies, generates lock files for reproducibility, and ensures the same setup works consistently across Windows, macOS, and Linux
+Useful local checks:
 
-
- [## Task 3: Install your whole toolchain with uv ##](#task-3)
-![alt text](<Screenshot 2026-10-19 124449 - Copy.png>) UV installation in VS.code Using powershell 
-![alt text](<Screenshot 2026-10-19 124449.png>)
-![alt text](<Screenshot 2026-10-19 124518.png>)
-![alt text](<Screenshot 2026-10-19 124740.png>)
-![alt text](<Screenshot 2026-10-19 124612.png>)
-
-<a id="task-4"></a>
-[## Task 4: Meet the sqlite3 shell ##](#task-4)
-Description:
- Task 4 introduces you to the SQLite command-line shell and its special dot-commands (such as .tables, .schema, and .timer) that help you inspect and manage databases. The goal is to become familiar with the basic tools you will use throughout the course.
-
-What you need to do:
-
-Create and open a test database:
-
-Shell
-mkdir -p Module01
-sqlite3 Module01/tour.db
-
-Learning and using the essential shell commands:
-
-.help → list available commands
-.tables → show database tables
-.schema reading → show table structure
-.mode column and .headers on → improve output formatting
-.timer on → measure query execution time
-.quit → exit the shell
-
-
-Creat a sample table and insert data using SQL:
-
-SQL
-CREATE TABLE reading(machine TEXT, vib REAL);
-INSERT INTO reading VALUES ('cnc-01',1.2);
-
-Run a query and view the results:
-
-SQL
-SELECT machine, MAX(vib)
-FROM reading
-GROUP BY machine;
-
-Capture your session:
-
-Create Module01/shell-tour.txt containing .tables, .schema, and a timed query.
-Create Module01/tour.sql using the .dump command.
-Write one sentence explaining which dot-command you found most useful and why.
-
-![alt text](<Screenshot 2026-10-21 203232.png>) exploring the Dot command and SQL Commands 
-
-![alt text](<Screenshot 2026-10-21 203232.png>)
-
-DOt and SQL 
-<style>
-  a {
-    text-decoration: none;
-    color: #464feb;
-  }
-  tr th, tr td {
-    border: 1px solid #e6e6e6;
-    padding: 8px;
-  }
-  tr th {
-    background-color: #f5f5f5;
-  }
-</style>
-
-<table>
-  <thead>
-    <tr>
-      <th>Dot Commands</th>
-      <th>SQL Commands</th>
-    </tr>
-  </thead>
-  <tbody>
-    <tr>
-      <td>Start with a dot (<code>.</code>)</td> 
-      <td>End with a semicolon (<code>;</code>)</td>
-    </tr>
-    <tr>
-      <td>Processed by the SQLite shell</td>
-      <td>Processed by the SQLite database engine</td>
-    </tr>
-    <tr>
-      <td>Used to manage or inspect the database environment</td>
-      <td>Used to create, modify, and query data</td>
-    </tr>
-    <tr>
-      <td>Work only inside the <code>sqlite3</code> command-line tool</td>
-      <td>Work in almost any SQL database system</td>
-    </tr>
-    <tr>
-      <td>Examples: <code>.tables</code>, <code>.schema</code>, <code>.help</code>, <code>.quit</code></td>
-      <td>Examples: <code>SELECT</code>, <code>CREATE TABLE</code>, <code>INSERT</code>, <code>UPDATE</code></td>
-    </tr>
-  </tbody>
-</table>
-
-### Examples
-
-**Dot command**
-
-Shell
-
-```text
-.tables
+```powershell
+git status --short
+git log --oneline -5
+git check-ignore Module01\telemetry.db Module01\telemetry.csv
 ```
 
-Output:
+Creating the repository from the course template, setting its visibility,
+adding the instructor as a collaborator, and recording real pod role
+assignments require the account owner. They are listed as personal actions
+under [Portfolio evidence](#portfolio-evidence-and-remaining-personal-actions).
 
-```
-reading
-```
+## Task 3 — Reproducible toolchain with uv
 
-Shows the tables in the database.
+The repository pins Python in [`.python-version`](../.python-version), and
+[`pyproject.toml`](../pyproject.toml) plus [`uv.lock`](../uv.lock) define the
+package environment. Run the verification script with:
 
-**SQL command**
-
-SQL
-
-```sql
-SELECT * FROM reading;
-```
-
-Output:
-
-```
-cnc-01 | 1.2
+```powershell
+uv run uv-check.py
 ```
 
-Retrieves data stored in the table.
+The checked-in output is [uv-check-output.txt](./uv-check-output.txt). The
+run used Python 3.14.9 and reported:
 
-### Easy way to remember
-
-- **Dot commands = control the SQLite shell.**
-- **SQL commands = work with the data inside the database.**
-
-Think of it like this:
-
-- `.tables` = "Show me what tables exist."
-- `SELECT * FROM reading;` = "Show me the data inside the table."
-
-<a id="task-5"></a>
-[Task 5: Play SQL Island (~30 minutes)](#task-5)
-**SQL Island** is an interactive learning game for practicing SQL. You follow a story on an island and enter SQL queries to solve tasks using information stored in database tables. As you progress, you practice concepts such as `SELECT`, filtering with `WHERE`, sorting, and combining tables with joins.
-
-Unlike SQLite dot-commands—which control the SQLite shell—SQL Island focuses on writing SQL statements to retrieve and work with data.
-
-![alt text](<images/Screenshot 2026-10-28 224316.png>)
-![alt text](<images/Screenshot 2026-10-28 224506.png>)
-<a id="task-6"></a>
-[Task 6: Load real telemetry and query it from Python](#task-6)
-
-![alt text](<../../images/Screenshot 2026-10-28 230511.png>)
-![alt text](<Screenshot 2026-10-24 162627.png>)
-
-
-<a id="lg4"></a>
-### LG4 — `<embedded database and a client/server database>`
-
-The cleanest way to explain the difference is with a **measurement of data access latency**.
-
-Imagine a simple query:
-
-> “Get customer #1234”.
-
-### Embedded database
-
-Examples: SQLite, DuckDB
-
-The application and the database engine run in the **same process**.
-
-```
-App
- └─ SQLite library
-     └─ local file
-```
-
-A request looks like:
-
-```
-Function call -> database engine -> file
-```
-
-Typical overhead:
-
-- No network stack
-- No TCP connection
-- No serialisation/deserialisation
-- No context switch to another server process
-
-The extra cost is often measured in **microseconds (µs)**.
-
-Example measurement:
-
-```
-Direct function call to embedded DB:
-~10–100 µs overhead
-```
-
----
-
-### Client/server database
-
-Examples: PostgreSQL, MySQL, SQL Server
-
-The database runs as a separate service.
-
-```
-App  <----TCP/IP---->  Database Server
-```
-
-A request looks like:
-
-```
-Function call
-→ serialise query
-→ kernel/network stack
-→ database server process
-→ execute
-→ serialise result
-→ return
-```
-
-Even on the same machine ("localhost"), you still pay for IPC/network communication.
-
-Typical overhead:
-
-```
-~0.2–2 ms
-```
-
-That's **hundreds to thousands of microseconds**.
-
-| Architecture | Overhead per request |
+| Component | Version |
 |---|---:|
-| Embedded DB | ~10–100 µs |
-| Client/server DB | ~200–2000 µs |
+| Python | 3.14.9 |
+| SQLite library | 3.53.1 |
+| DuckDB | 2.0.0 |
+| Datasette | 0.65.5 |
+| sqlite-utils | 4.2.1 |
+| Pydantic | 2.14.1 |
+| SQLAlchemy | 2.1.5 |
 
-The exact numbers vary, but the relationship is what matters:
+The SQLite shell is also installed locally; `sqlite3 --version` reported
+3.53.4.
 
-**Client/server communication is usually one or more orders of magnitude slower than an in-process call.**
+## Task 4 — SQLite shell and database shapes
 
----
+The SQLite shell separates its own dot-commands from SQL:
 
-## Why most local apps should not run a server
+| Dot-command | SQL |
+|---|---|
+| Starts with `.` and is handled by the shell | SQL statements are handled by SQLite and normally end in `;` |
+| Examples: `.tables`, `.schema`, `.timer`, `.dump`, `.quit` | Examples: `CREATE TABLE`, `INSERT`, `SELECT`, `UPDATE` |
+| Controls shell display, inspection, or output | Defines and queries database data |
 
-For a desktop or local IoT application, a database server often solves problems you don't actually have.
+The sample table contains vibration readings for `cnc-01` and `cnc-02`; the
+grouped query returns the maximum vibration for each machine. The reproducible
+shell capture and database dump are [shell-tour.txt](./shell-tour.txt) and
+[tour.sql](./tour.sql). The most useful command in this exercise is
+`.schema`: it shows the table definition without requiring a separate
+description of how the table was created.
 
-### 1. More memory
+## Task 5 — SQL Island
 
-Instead of:
+The written answers are in [sql-island.md](./sql-island.md). The solutions
+describe how `SELECT`, `WHERE`, ordering, joins, and aggregates answer
+questions over tables. Playing the browser game and capturing a screenshot
+are personal evidence that cannot be reproduced from the repository alone;
+see the evidence checklist below.
 
-```
-myapp.exe
-```
+## Task 6 — Generate, load, and query telemetry
 
-you now have:
+Rebuild the dataset from the repository root:
 
-```
-myapp.exe
-postgres.exe
-```
-
-or
-
-```
-myapp.exe
-mysqld.exe
-```
-
-A separate server consumes RAM continuously, even when idle.
-
----
-
-### 2. More CPU
-
-The server must:
-
-- manage connections
-- schedule sessions
-- handle authentication
-- parse network messages
-- maintain background workers
-
-even though only one local application is using it.
-
----
-
-### 3. More deployment complexity
-
-With an embedded database you ship:
-
-```
-myapp.exe
-data.db
+```powershell
+uv run python Module01\generate_telemetry.py
+uv run python Module01\load_telemetry.py
 ```
 
-With a server database you may need:
+[`generate_telemetry.py`](./generate_telemetry.py) creates two days of
+deterministic readings, sampled every three seconds for three machines.
+[`load_telemetry.py`](./load_telemetry.py) creates the SQLite table and loads
+the CSV with `executemany`. The database and generated CSV are ignored by Git;
+both can be recreated from these scripts.
 
-- service installation
-- server configuration
-- user accounts
-- passwords
-- upgrades
-- backup configuration
-
-More moving parts means more failures.
-
----
-
-### 4. More security surface
-
-A server typically exposes a port:
-
-```
-localhost:5432
-localhost:3306
-```
-
-Now there is something listening for connections.
-
-An embedded database usually exposes **nothing at all**.
-
----
-
-### 5. No scalability benefit for a single-user app
-
-The main reason to use a client/server database is:
-
-- many users
-- many machines
-- remote access
-- centralised administration
-
-A notes app, personal dashboard, engineering tool, local IoT logger, or desktop game usually has none of these requirements.
-
----
-
-## Rule of thumb
-
-Use an **embedded database** when:
-
-- one user
-- one machine
-- local data
-- simple deployment
-
-Use a **client/server database** when:
-
-- multiple clients need simultaneous access
-- data must be shared across machines
-- central administration is required
-- network access is a feature, not an accident
-
-So the measurable difference is that an embedded database avoids the network/process boundary and typically reduces request overhead from **milliseconds to microseconds**. Most local applications gain faster access, lower resource usage, simpler deployment, and a smaller attack surface by using an embedded database instead of running a database server.
-
-
-
-<a id="lg5"></a>
-### LG5 — `<real rows>`
-
-Load real rows into SQLite and query them from Python using bound parameters.
-
-```python
-import csv, math, random
-from pathlib import Path
-from datetime import datetime, timedelta
-
-random.seed(42)
-machines = ["cnc-01", "cnc-02", "cnc-03"]
-start = datetime(2026, 1, 5, 6, 0, 0)          # Monday 06:00, shift start
-days = 2
-step = 3                                        # one reading every 3 s per machine
-points = days * 24 * 60 * 60 // step            # 57,600 points x 3 machines
-
-out = Path(__file__).with_name("telemetry.csv")
-with out.open("w", newline="") as f:
-    w = csv.writer(f)
-    w.writerow(["ts", "machine", "temp_c", "vib_rms", "spindle_load"])
-    for i in range(points):
-        ts = (start + timedelta(seconds=i * step)).isoformat(sep=" ")
-        for mach in machines:
-            temp = 42 + 3 * math.sin(i / 500.0) + random.gauss(0, 0.6)
-            vib = 1.2 + 0.4 * math.sin(i / 90.0) + random.gauss(0, 0.08)
-            load = 60 + 15 * math.sin(i / 300.0) + random.gauss(0, 3)
-            if mach == "cnc-02":                 # bearing wear: vibration creeps up over the 2 days
-                vib += 0.9 * (i / points)
-            if random.random() < 0.0008:         # rare tool-chatter spike
-                vib += random.uniform(0.4, 0.9)
-            w.writerow([ts, mach, f"{temp:.2f}", f"{vib:.3f}", f"{load:.1f}"])
-print(f"wrote {out} ({out.stat().st_size/1e6:.1f} MB, {points * len(machines)} rows)")
-```
-
-
-**Evidence:** [Embedded versus client/server database explanation](#lg4)
-<a id="task-inspirations"></a>
-
-<a id="lg6"></a>
-### LG6 — `<LLM-generated query>`
-
-
-Take a first LLM-generated query, run it, and begin the habit that defines this course: verify before you trust.
+The three requested queries are:
 
 ```sql
-SELECT
-    machine,
-    AVG(spindle_load) AS avg_spindle_load
+SELECT machine, COUNT(*) AS n
 FROM readings
-WHERE time(ts) >= '18:00:00'
 GROUP BY machine
-ORDER BY avg_spindle_load DESC;
+ORDER BY machine;
+
+SELECT machine, MAX(vib_rms) AS peak_vib
+FROM readings
+GROUP BY machine
+ORDER BY machine;
+
+SELECT COUNT(*)
+FROM readings
+WHERE vib_rms > ?;
 ```
 
-### What to check in generated SQL
+Bind `2.0` as the final query's parameter. Results from the local run:
 
-Generated SQL can look correct but still return misleading results. For this query:
+| Check | Result |
+|---|---|
+| Total rows | 172,800 |
+| Rows per machine | 57,600 each |
+| Peak vibration (`cnc-01`) | 2.398 mm/s |
+| Peak vibration (`cnc-02`) | 3.168 mm/s |
+| Peak vibration (`cnc-03`) | 2.550 mm/s |
+| Rows above 2.0 mm/s | 11,714 |
+| SQLite file | 10,526,720 bytes (10.04 MiB) |
 
-- `time(ts) >= '18:00:00'` includes readings from 18:00 through midnight, but excludes early-morning readings. If “overnight” means 18:00–06:00, the filter must also include times before 06:00.
-- Grouping only by `machine` combines matching readings across all dates in the table.
-- `AVG` ignores `NULL` spindle-load values, so the average may use fewer rows than expected.
-- Applying `time()` to `ts` can make it harder for SQLite to use a regular index on the timestamp column.
+The same row count, machine counts, and peak values can be checked with the
+queries above. A local SQLite file has no database-service charge; an exact
+cloud price cannot be stated without a provider and deployment configuration.
+Run `uv run python Module01\telemetry_report.py` to reproduce the result
+tables, query plan, and comparison with the intentionally incorrect `LIKE`
+filter.
 
-Always compare the query with the table schema and intended time range, then test the results against a few known rows. If a query is later built using user input, use bound parameters rather than inserting input directly into SQL.
+## Task 7 — Generate and verify SQL
 
+Example prompt for the LLM task:
 
+> Given `readings(ts TEXT, machine TEXT, temp_c REAL, vib_rms REAL,
+> spindle_load REAL)`, return each machine's average spindle load for
+> readings taken after 18:00. Order by average load descending.
 
+Verified query:
 
+```sql
+SELECT machine,
+       AVG(spindle_load) AS avg_load,
+       COUNT(*) AS reading_count
+FROM readings
+WHERE time(ts) > ?
+GROUP BY machine
+ORDER BY avg_load DESC;
+```
 
+Bind `"18:00:00"` to the placeholder. `ts` is stored in ISO-like
+`YYYY-MM-DD HH:MM:SS` format, so SQLite's `time()` extracts the time of day.
+The strict `>` condition excludes a reading exactly at 18:00:00. The output
+contains 14,398 evening readings per machine across the two sampled days:
 
-<a id="reflection-1"></a>
-## Reflection 1
+| Machine | Average spindle load | Rows |
+|---|---:|---:|
+| cnc-03 | 60.434 | 14,398 |
+| cnc-01 | 60.368 | 14,398 |
+| cnc-02 | 60.357 | 14,398 |
 
-Group Reflection on Module 01: Introduction and Local-First
+The reference query gets the strict time predicate, grouping, and descending
+order right for the stated “after 18:00” question. I verified the result
+against the stored schema and counts; the scan plan and `LIKE` comparison
+show why query output must be checked rather than accepted by appearance.
+`EXPLAIN QUERY PLAN` reports `SCAN readings`, followed by temporary B-trees
+for grouping and ordering. That is expected because the table has no index
+for this time-of-day expression. A tempting but incorrect replacement such
+as `ts LIKE '%18%'` matches the text representation rather than the
+time-of-day boundary; this test returns 6,034 rows per machine rather than
+the correct 14,398. It matches minutes or seconds containing `18` as well.
+The explicit `time(ts) >= ?` predicate states and tests the intended
+boundary.
 
-As students of Industrial Engineering and Mechatronics, we found this module valuable because it connects database concepts to real engineering applications. Many of us are familiar with sensors, machines, production systems, and automation, but we had not fully considered how data should be stored, managed, and analysed efficiently.
+The saved local timings are in [telemetry-results.txt](./telemetry-results.txt):
+machine counts 192.112 ms, peak vibration 165.141 ms, alarm count 33.315 ms,
+and the overnight query 71.485 ms. These are one-run measurements, not
+portable performance guarantees; run them again before comparing hardware or
+database changes.
 
-One of the most important lessons was the concept of local-first systems. We learned that not every project requires a complex cloud infrastructure. For many engineering applications, such as machine monitoring, sensor data collection, laboratory measurements, or prototype development, embedded databases like SQLite can provide a simpler and more practical solution. This showed us the importance of selecting technologies based on actual requirements rather than following trends.
+## Task 8 — Publish data with Datasette (stretcher)
 
-We were particularly interested in the examples related to manufacturing and industrial data. The idea that a single machine can generate useful operational data that can be stored and analysed locally helped us understand the relevance of databases in modern engineering environments. This aligns well with topics such as Industry 4.0, IoT systems, predictive maintenance, and process optimisation.
+Launch the local database with:
 
-Another key takeaway was the emphasis on reproducibility and documentation. Using tools such as GitHub, SQLite, DuckDB, and uv encourages structured workflows that make projects easier to maintain, share, and reproduce. These practices are important not only in software development but also in engineering projects where reliability and traceability are essential.
+```powershell
+uv run datasette Module01\telemetry.db --host 127.0.0.1 --port 8001
+```
 
-Overall, this module provided a solid introduction to databases and demonstrated their role in engineering problem-solving. It helped us understand that effective data management is becoming an increasingly important skill for both Industrial Engineering and Mechatronics students as digital technologies continue to transform manufacturing and automation systems
+Browse the table at
+`http://127.0.0.1:8001/telemetry/readings`, filter to `cnc-02`, and export the
+filtered table as CSV. Datasette serves an equivalent CSV endpoint at
+`http://127.0.0.1:8001/telemetry/readings.csv?machine=cnc-02`. The exported
+sample page is [cnc-02.csv](./cnc-02.csv) (100 rows, the default page size).
+The table, CSV, facet, and JSON endpoints were verified locally. See
+[datasette.md](./datasette.md) for the actual SQL JSON API URL and the
+version-specific query-page limitation. A browser screenshot is still a
+personal evidence item.
+
+## Task 9 — SQLite shell power moves (optional)
+
+The solution commands are recorded in [shell-power.md](./shell-power.md):
+CSV import, replaying SQL from a file, JSON/Markdown output modes, backups,
+compaction with `VACUUM INTO`, and attaching another database. Use the
+throwaway database for destructive practice, not the source telemetry
+database. The imported data contained 172,800 rows; the backup and compacted
+files were each 10,526,720 bytes. The `.once` result is
+[power-verified-result.json](./power-verified-result.json).
+
+## Task 10 — Datasette filters and JSON API (optional)
+
+Use the table filter `?machine=cnc-02`, a facet such as
+`?_facet=machine`, and the tested `/telemetry.json?sql=...` endpoint for
+custom SQL. A small table response is available from
+`/telemetry/readings.json?_size=5`. The example URLs and version-specific
+query-page result are in [datasette.md](./datasette.md).
+
+## Task 11 — Datasette Lite and sqlite-utils (optional)
+
+The terminal pipeline and comparison are in [toolbox.md](./toolbox.md).
+`sqlite-utils` can import the generated CSV, inspect the schema, return CSV
+rows, enable full-text search, and search machine names. Datasette Lite can
+run a query in the browser without a local installation. A Datasette Lite
+screenshot is personal evidence and is not represented as captured here.
+
+## Portfolio evidence and remaining personal actions
+
+| Requirement | Evidence / status |
+|---|---|
+| Learning goals and solutions for all 11 tasks | This README |
+| Project story | [story-seed.md](./story-seed.md) |
+| Git ignore rules and Python/package lock | [`.gitignore`](../.gitignore), [`.python-version`](../.python-version), [pyproject.toml](../pyproject.toml), [uv.lock](../uv.lock) |
+| Toolchain verification | [uv-check-output.txt](./uv-check-output.txt) |
+| SQLite shell tour and dump | [shell-tour.txt](./shell-tour.txt), [tour.sql](./tour.sql) |
+| Telemetry generation and ingestion | [generate_telemetry.py](./generate_telemetry.py), [load_telemetry.py](./load_telemetry.py); regenerate the ignored CSV/database as needed |
+| SQL Island answers | [sql-island.md](./sql-island.md) |
+| Datasette, shell, and tool comparisons | [datasette.md](./datasette.md), [shell-power.md](./shell-power.md), [toolbox.md](./toolbox.md) |
+| Repository visibility and instructor access | Account-owner action: confirm repository visibility and add the instructor as collaborator |
+| Pod work and evidence | Account-owner action: confirm pod roles, commit history, and capture the requested browser-game/Datasette screenshots |
+| Reflection | [Reflection 1](../Reflections/ref01.md) |
+
+## Reflection
+
+Use [Reflection 1](../Reflections/ref01.md) to record what was learned, what
+was difficult, what evidence supports the conclusions, and how any generated
+SQL was checked. The core rule is: run the query, inspect its plan, test its
+edge cases, and only then trust the result.
+
+## Summary
+
+Module 1 introduces the portfolio and local-first databases, then uses reproducible telemetry to practise SQLite and verify SQL results.
